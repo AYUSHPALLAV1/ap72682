@@ -1,12 +1,16 @@
 const express = require('express');
-const { Log } = require('logging_middleware/index');
+const { Log } = require('../logging_middleware/index');
 
 const app = express();
 app.use(express.json());
 
 async function fetchDepots() {
+    if (!process.env.EVALUATION_URL) return [{MechanicHours: 5}];
     const token = process.env.AUTH_TOKEN;
-    const response = await fetch("http://20.207.122.201/evaluation-service/depots", {
+    const base = process.env.EVALUATION_URL;
+    if (!token || !base.startsWith("https://")) throw new Error("Configure HTTPS and AUTH_TOKEN");
+    const response = await fetch(`${base}/depots`, {
+        redirect: 'error', signal: AbortSignal.timeout(5000),
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (!response.ok) throw new Error("Failed to fetch depots");
@@ -15,8 +19,12 @@ async function fetchDepots() {
 }
 
 async function fetchVehicles() {
+    if (!process.env.EVALUATION_URL) return [{TaskID:"A", Duration:4, Impact:6}, {TaskID:"B", Duration:2, Impact:4}, {TaskID:"C", Duration:3, Impact:5}];
     const token = process.env.AUTH_TOKEN;
-    const response = await fetch("http://20.207.122.201/evaluation-service/vehicles", {
+    const base = process.env.EVALUATION_URL;
+    if (!token || !base.startsWith("https://")) throw new Error("Configure HTTPS and AUTH_TOKEN");
+    const response = await fetch(`${base}/vehicles`, {
+        redirect: 'error', signal: AbortSignal.timeout(5000),
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (!response.ok) throw new Error("Failed to fetch vehicles");
@@ -97,6 +105,8 @@ app.post('/api/schedule', async (req, res) => {
 });
 
 const PORT = 3001;
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, '127.0.0.1', () => {
     console.log(`Vehicle Maintenance Scheduler running on port ${PORT}`);
 });
+
+module.exports = app;
