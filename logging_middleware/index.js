@@ -1,12 +1,12 @@
 async function Log(stack, level, pkg, message) {
     const token = process.env.AUTH_TOKEN;
-    if (!token) {
-        console.error("AUTH_TOKEN environment variable is not set. Log not sent.");
+    const base = process.env.EVALUATION_URL;
+    if (!token || !base || !base.startsWith("https://")) {
         return;
     }
     
     try {
-        const response = await fetch("http://20.207.122.201/evaluation-service/logs", {
+        const response = await fetch(`${base}/logs`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
