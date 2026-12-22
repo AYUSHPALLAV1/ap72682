@@ -1,11 +1,23 @@
-# Backend exercises
+# Priority inbox and maintenance scheduling
 
-Each folder has its own package.json and index.js. Start in the directory you want to inspect.
+Two Express services share a logging module. Both use small synthetic examples when EVALUATION_URL is unset. Node 20 or later is recommended.
 
-| Folder | Scope |
-| --- | --- |
-| logging_middleware | Request logging |
-| notification_app_be | Notification backend |
-| vehicle_maintence_scheduler | Vehicle maintenance scheduling |
+## Install and check
 
-With Node and npm installed, change into one folder, review the package scripts, then run `npm install` and `node index.js`. Check the entry point for required service configuration. These exercises have not been verified against live external services.
+From the repository root run
+
+```sh
+npm install --prefix logging_middleware
+npm install --prefix notification_app_be
+npm install --prefix vehicle_maintence_scheduler
+node test-local.cjs
+```
+
+The tests start temporary loopback servers and verify priority ordering and a capacity-constrained schedule. Start each service in its own terminal for manual use.
+
+| Command | Request | Expected result with example data |
+| --- | --- | --- |
+| `node notification_app_be/index.js` | GET http://127.0.0.1:3002/api/priority-inbox | Placement ahead of Event |
+| `node vehicle_maintence_scheduler/index.js` | POST http://127.0.0.1:3001/api/schedule | Tasks B and C use five hours with impact nine |
+
+For authorized live exercises, set EVALUATION_URL to a trusted HTTPS base URL without a trailing slash and set AUTH_TOKEN privately. This sends authenticated requests and log events to that service. Leave both unset for local testing.
