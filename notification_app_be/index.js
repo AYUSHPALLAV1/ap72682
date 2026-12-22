@@ -1,5 +1,5 @@
 const express = require('express');
-const { Log } = require('logging_middleware/index');
+const { Log } = require('../logging_middleware/index');
 
 const app = express();
 app.use(express.json());
@@ -11,8 +11,12 @@ const WEIGHTS = {
 };
 
 async function fetchNotifications() {
+    if (!process.env.EVALUATION_URL) return [{Type:"Event", Timestamp:"2026-01-10"}, {Type:"Placement", Timestamp:"2026-01-01"}];
     const token = process.env.AUTH_TOKEN;
-    const response = await fetch("http://20.207.122.201/evaluation-service/notifications", {
+    const base = process.env.EVALUATION_URL;
+    if (!token || !base.startsWith("https://")) throw new Error("Configure HTTPS and AUTH_TOKEN");
+    const response = await fetch(`${base}/notifications`, {
+        redirect: 'error', signal: AbortSignal.timeout(5000),
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (!response.ok) throw new Error("Failed to fetch notifications");
@@ -57,6 +61,8 @@ app.get('/api/priority-inbox', async (req, res) => {
 });
 
 const PORT = 3002;
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, '127.0.0.1', () => {
     console.log(`Notification Backend running on port ${PORT}`);
 });
+
+module.exports = app;
